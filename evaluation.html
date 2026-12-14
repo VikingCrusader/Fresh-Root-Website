@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FreshRoots — Expert usability evaluation (Exercise 6)</title>
+    <link rel="icon" href="img/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --g9: #1d3d29;
+        --g8: #2d5a3d;
+        --g1: #e8f5e9;
+        --cream: #f6f2e8;
+        --paper: #fffdf8;
+        --line: #e7e0d0;
+        --ink: #1f2a22;
+        --muted: #5d6b61;
+        --s4: #8e1b1b;
+        --s3: #c0392b;
+        --s2: #d9822b;
+        --s1: #b8a13a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font: 16px/1.6 "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 40px 20px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: "Fraunces", Georgia, serif;
+        color: var(--g9);
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 1.7rem;
+        margin: 56px 0 14px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 1.2rem;
+        margin: 26px 0 8px;
+      }
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--g8);
+        margin: 0;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      .note {
+        background: #fff8e6;
+        border: 1px solid #f3d38c;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin: 18px 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+        margin: 20px 0;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+      }
+      .card b {
+        display: block;
+        font: 700 2.2rem/1.1 "Fraunces", Georgia, serif;
+        color: var(--g9);
+      }
+      .card span {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        font-size: 0.92rem;
+        margin: 12px 0;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        background: var(--g1);
+        color: var(--g9);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .sev {
+        display: inline-block;
+        min-width: 28px;
+        text-align: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.85rem;
+      }
+      .s4 {
+        background: var(--s4);
+      }
+      .s3 {
+        background: var(--s3);
+      }
+      .s2 {
+        background: var(--s2);
+      }
+      .s1 {
+        background: var(--s1);
+      }
+      .res {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .ok {
+        color: #2e7d32;
+      }
+      .part {
+        color: #b26a00;
+      }
+      .fail {
+        color: var(--s3);
+      }
+      .finding {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+        margin: 16px 0;
+      }
+      .finding h3 {
+        margin-top: 0;
+      }
+      .finding p {
+        margin: 6px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      figure img {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        display: block;
+      }
+      figure.narrow img {
+        max-width: 320px;
+      }
+      figcaption {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .tag {
+        display: inline-block;
+        background: var(--g1);
+        color: var(--g8);
+        border-radius: 999px;
+        padding: 1px 9px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .bar {
+        display: flex;
+        height: 26px;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 6px 0 2px;
+      }
+      .bar div {
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+      ul.tight li {
+        margin: 4px 0;
+      }
+      a {
+        color: var(--g8);
+      }
+      @media (max-width: 760px) {
+        .finding {
+          grid-template-columns: 1fr;
+        }
+        table {
+          font-size: 0.85rem;
+        }
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .finding,
+        table {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="kicker">Semestral project · Exercise 6 · Evaluation</p>
+      <h1>FreshRoots Cooperative — Expert usability evaluation</h1>
+      <p class="meta">
+        Prototype version of 14 December 2026 · Evaluated by the project team (Zhang Yiwen, Chien Ching Wen, Huong Huong Nguyen) with an AI
+        assistant (Claude) carrying out the walkthroughs in the browser.
+      </p>
+
+      <div class="note">
+        <b>What kind of study this is.</b> This is an <b>inspection (expert) evaluation</b>: heuristic evaluation, cognitive walkthrough and
+        Shneiderman's eight golden rules. No real users took part, so there are no task times or SUS scores here. A test with real users is
+        still planned (see <a href="#next">Limitations and next steps</a>).
+      </div>
+
+      <div class="cards">
+        <div class="card"><b>18</b><span>usability problems found in FreshRoots</span></div>
+        <div class="card"><b>0</b><span>catastrophic (severity 4), against 1 in the competitor apps</span></div>
+        <div class="card"><b>4 → 0</b><span>major problems (severity 3), all fixed after the evaluation (section 7)</span></div>
+        <div class="card"><b>5 / 8</b><span>walkthrough tasks completed without a blocking problem</span></div>
+        <div class="card"><b>9 / 9</b><span>competitor problems addressed (6 fully, 3 partly)</span></div>
+      </div>
+
+      <h2 id="method">1. Method</h2>
+      <table>
+        <tr>
+          <th style="width: 24%">Technique</th>
+          <th>How we used it</th>
+        </tr>
+        <tr>
+          <td><b>Heuristic evaluation</b><br /><span class="meta">Nielsen's 10 heuristics</span></td>
+          <td>
+            We went through every page (shop, map, farm profile, cart, checkout, order confirmation, login / registration, customer account and
+            all four farmer-portal tabs) and noted every violation. Each problem got a severity on Nielsen's scale: 0 not a problem ·
+            1 cosmetic · 2 minor · 3 major · 4 catastrophic. This is the same scale we used for the competitor apps in Exercise 2, so the
+            results can be compared.
+          </td>
+        </tr>
+        <tr>
+          <td><b>Cognitive walkthrough</b><br /><span class="meta">Wharton et al.</span></td>
+          <td>
+            For 8 tasks based on our use cases and personas we did every step and asked the four walkthrough questions:
+            <b>Q1</b> Will the user try to achieve the right effect? <b>Q2</b> Will they notice that the correct action is available?
+            <b>Q3</b> Will they connect the action with the effect they want? <b>Q4</b> Will they see that progress is being made?
+          </td>
+        </tr>
+        <tr>
+          <td><b>Shneiderman's eight golden rules</b></td>
+          <td>A checklist over the whole product, as in the seminar worksheet (Lesson 7).</td>
+        </tr>
+        <tr>
+          <td><b>Environment</b></td>
+          <td>
+            Google Chrome, desktop window 1280 px wide and a phone-sized viewport 390 px wide (Anna's case). Demo data reset before the
+            evaluation. Every problem below was reproduced and has a screenshot or a code reference.
+          </td>
+        </tr>
+      </table>
+
+      <h2 id="walkthrough">2. Cognitive walkthrough</h2>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Task (persona, device)</th>
+          <th>Steps</th>
+          <th>Where the walkthrough questions failed</th>
+          <th>Result</th>
+        </tr>
+        <tr>
+          <td>T1</td>
+          <td><b>Find vegetables from farms within 5 km</b><br />Anna, phone · UC1</td>
+          <td>Browse → Vegetables → 5 km → read results</td>
+          <td>Q4: on a phone the filter panel fills the first screen, so the updated results are below the fold (F12).</td>
+          <td class="res ok">Success</td>
+        </tr>
+        <tr>
+          <td>T2</td>
+          <td><b>Order tomatoes and eggs from two farms for Friday evening</b><br />Anna, desktop · UC3 + UC4</td>
+          <td>Add to cart ×2 → Cart → Checkout → contact form → slot → Place order</td>
+          <td>
+            Q2: only the next 3 days are offered, so “Friday 17:00–19:00” cannot be chosen from Monday or Tuesday (F2). Q3: example values in
+            empty fields look like filled-in data (F13).
+          </td>
+          <td class="res part">Partial<br /><span class="meta">fails Mon–Tue</span></td>
+        </tr>
+        <tr>
+          <td>T3</td>
+          <td><b>Ask Green Valley Farm whether they will have zucchini next week</b><br />Martin, desktop, not logged in · UC2</td>
+          <td>Farms &amp; Map → Green Valley → Send message → type → Send</td>
+          <td>Q4: “Message sent” appears, but a guest has no way to ever see the reply (F1). The goal cannot be reached.</td>
+          <td class="res fail">Failed</td>
+        </tr>
+        <tr>
+          <td>T4</td>
+          <td><b>Use the shop in Traditional Chinese</b><br />Lin, phone · UC5</td>
+          <td>Find the language bar → 繁體中文 → browse → farm page</td>
+          <td>
+            Q2: on a phone only flags are shown (F10). Q3: products that farmers add later stay in English (F7), so a translated shop still
+            shows English names.
+          </td>
+          <td class="res part">Partial</td>
+        </tr>
+        <tr>
+          <td>T5</td>
+          <td><b>Add a new product “Zucchini”, €1.99/kg, 12 in stock</b><br />James (farmer), desktop · UC7</td>
+          <td>Farmer portal → Products → Add product form → Add</td>
+          <td>Q3: the farmer must type an English name (F7) and can only choose a stock photo, so zucchini shows a cucumber picture (F8).</td>
+          <td class="res ok">Success</td>
+        </tr>
+        <tr>
+          <td>T6</td>
+          <td><b>Mark order FR-100245 as delivered</b><br />James · UC8</td>
+          <td>Orders → “Mark as Preparing” → “Mark as Out for delivery” → “Mark as Delivered”</td>
+          <td>Q3 passes (the button names the next status). Three clicks are needed and a wrong click cannot be undone (F4).</td>
+          <td class="res ok">Success</td>
+        </tr>
+        <tr>
+          <td>T7</td>
+          <td><b>Answer Anna's question about zucchini</b><br />James · UC8</td>
+          <td>Messages tab (badge “1”) → type reply → Reply</td>
+          <td>No failures; an empty reply is caught with a clear message.</td>
+          <td class="res ok">Success</td>
+        </tr>
+        <tr>
+          <td>T8</td>
+          <td><b>Register a new farm and start selling</b><br />New farmer · UC6 + UC7</td>
+          <td>Log in → Register → Farmer → personal + farm fields → Create account → portal</td>
+          <td>Q3: “Distance from Prague centre (km)” asks for a number farmers rarely know (F9). After registering, the portal clearly says what to do next.</td>
+          <td class="res ok">Success</td>
+        </tr>
+      </table>
+
+      <h2 id="findings">3. Heuristic evaluation: problems found</h2>
+      <p>Severity distribution of the 18 problems:</p>
+      <div class="bar" aria-label="4 major, 10 minor, 4 cosmetic">
+        <div class="s3" style="flex: 4">4 × major (3)</div>
+        <div class="s2" style="flex: 10">10 × minor (2)</div>
+        <div class="s1" style="flex: 4">4 × cosmetic (1)</div>
+      </div>
+
+      <h3>Major problems (severity 3), now fixed (see section 7)</h3>
+
+      <div class="finding">
+        <div>
+          <h3><span class="sev s3">3</span> F1 · Guests can message a farmer but never see the reply</h3>
+          <p><span class="tag">H1 Visibility of system status</span><span class="tag">H5 Error prevention</span></p>
+          <p>
+            <b>Where:</b> farm page → “Send message”. A guest's message is saved without any contact details. The farmer can reply, but the
+            reply is only shown under “My account”, which a guest does not have. The toast “Message sent” suggests that everything worked.
+          </p>
+          <p><b>Fix:</b> ask guests to log in (or for an e-mail address) before sending, and say where the reply will appear.</p>
+        </div>
+        <figure><img src="img/eval/f1_message.jpg" alt="Message dialog with no hint where the reply will appear" /><figcaption>The dialog gives no hint where a reply will arrive.</figcaption></figure>
+      </div>
+
+      <div class="finding">
+        <div>
+          <h3><span class="sev s3">3</span> F2 · Delivery can only be booked for the next 3 days</h3>
+          <p><span class="tag">H7 Flexibility and efficiency</span><span class="tag">H3 User control</span></p>
+          <p>
+            <b>Where:</b> checkout → Delivery slot. Only the next three days are offered. Anna's typical goal (“for Friday evening”, UC4) is
+            impossible on Monday or Tuesday, and the page does not explain why.
+          </p>
+          <p><b>Fix:</b> offer 7 days (scrollable), and name the days (“Fri 18/12”) so a specific day is easy to find.</p>
+        </div>
+        <figure><img src="img/eval/f2_slots.jpg" alt="Delivery slots for Tuesday to Thursday only" /><figcaption>Evaluated on Monday 14 Dec: Friday cannot be chosen.</figcaption></figure>
+      </div>
+
+      <div class="finding">
+        <div>
+          <h3><span class="sev s3">3</span> F3 · Products are deleted at once, with no confirmation or undo</h3>
+          <p><span class="tag">H3 User control and freedom</span><span class="tag">H5 Error prevention</span></p>
+          <p>
+            <b>Where:</b> farmer portal → Products → 🗑. One click removes the product from the shop and from every customer's cart. The bin
+            icon sits close to the “on sale” switch, which makes a slip likely, for example on a phone in the field (James's situation).
+          </p>
+          <p><b>Fix:</b> an “Undo” button in the toast for a few seconds, or a confirmation. Suggest “take off sale” as the safer option.</p>
+        </div>
+        <figure><img src="img/eval/f3_delete.jpg" alt="Product table with delete icons next to the on-sale switches" /><figcaption>The delete icon is next to the on-sale switch.</figcaption></figure>
+      </div>
+
+      <div class="finding">
+        <div>
+          <h3><span class="sev s3">3</span> F4 · Order status can only move forward</h3>
+          <p><span class="tag">H3 User control and freedom</span></p>
+          <p>
+            <b>Where:</b> farmer portal → Orders. A mistaken click on “Mark as Out for delivery” immediately shows the wrong status to the
+            customer, and there is no way back.
+          </p>
+          <p><b>Fix:</b> an “Undo” link in the confirmation toast, or a small “back one step” action.</p>
+        </div>
+        <figure><img src="img/eval/f4_status.jpg" alt="Farmer order card with a single forward status button" /><figcaption>Only a forward button exists.</figcaption></figure>
+      </div>
+
+      <h3>Minor (severity 2) and cosmetic (severity 1) problems</h3>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Problem</th>
+          <th>Where</th>
+          <th>Heuristic</th>
+          <th>Sev.</th>
+          <th>Recommendation</th>
+        </tr>
+        <tr>
+          <td>F5</td>
+          <td>“Reset demo data” sits in the farmer-portal header and erases all orders and messages without asking.</td>
+          <td>Farmer portal header</td>
+          <td>H5</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Ask for confirmation. It is a presentation tool, so a real product would not have it at all.</td>
+        </tr>
+        <tr>
+          <td>F6</td>
+          <td>Guest orders are not linked to any account, so after leaving the confirmation page a guest cannot see the order status again.</td>
+          <td>Checkout → confirmation</td>
+          <td>H1</td>
+          <td><span class="sev s2">2</span></td>
+          <td>On the confirmation page, offer “Create an account to track this order”.</td>
+        </tr>
+        <tr>
+          <td>F7</td>
+          <td>Products added by farmers have only an English (and optional Czech) name, so they appear in English in the other 5 languages. This partly undoes our fix for competitor problem P4.</td>
+          <td>Farmer portal → Add product; shop</td>
+          <td>H4, H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Let farmers write in their own language and offer automatic translation that they can correct.</td>
+        </tr>
+        <tr>
+          <td>F8</td>
+          <td>Farmers can only pick from preset photos, so new products show the wrong picture (zucchini shows a cucumber).</td>
+          <td>Farmer portal → Add product</td>
+          <td>H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Photo upload, with a neutral placeholder until a photo is added.</td>
+        </tr>
+        <tr>
+          <td>F9</td>
+          <td>Registration asks for the “distance from Prague centre in km”. Farmers know their address, not this number.</td>
+          <td>Register → Farmer</td>
+          <td>H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Ask for the village / address and calculate the distance.</td>
+        </tr>
+        <tr>
+          <td>F10</td>
+          <td>On phones the language bar shows only flags. Flags stand for countries, not languages (the British flag for English, the Taiwanese flag for Traditional Chinese).</td>
+          <td>Language bar, &lt; 640 p</td>
+          <td>H6, H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Show short language codes or names (EN, CS, 繁中 …) instead of bare flags.</td>
+        </tr>
+        <tr>
+          <td>F11</td>
+          <td>On phones the sticky header (logo, account, cart, navigation) takes about a quarter of the screen height.</td>
+          <td>All pages, 390 p</td>
+          <td>H8</td>
+          <td><span class="sev s2">2</span></td>
+          <td>One compact row with a menu button on small screens.</td>
+        </tr>
+        <tr>
+          <td>F12</td>
+          <td>On phones the filter panel fills the whole first screen, so the products start below the fold.</td>
+          <td>Browse, 390 p</td>
+          <td>H8, H7</td>
+          <td><span class="sev s2">2</span></td>
+          <td>A collapsible “Filters” button that shows the number of active filters.</td>
+        </tr>
+        <tr>
+          <td>F13</td>
+          <td>Checkout placeholders (“+420 777 123 456”, “110 00”) look like real values next to the pre-filled “Praha”, so empty fields look completed.</td>
+          <td>Checkout</td>
+          <td>H5, H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Put examples under the field as hint text (“e.g. 110 00”) and keep the inputs empty.</td>
+        </tr>
+        <tr>
+          <td>F14</td>
+          <td>Prices are shown in euros although the shop serves Prague, where people pay in Czech crowns.</td>
+          <td>Whole shop</td>
+          <td>H2</td>
+          <td><span class="sev s2">2</span></td>
+          <td>Show prices in CZK (Kč).</td>
+        </tr>
+        <tr>
+          <td>F15</td>
+          <td>The link to the customer account only says “Hi, Anna”; “My account” appears only as a tooltip.</td>
+          <td>Header</td>
+          <td>H6</td>
+          <td><span class="sev s1">1</span></td>
+          <td>Label it “My account”.</td>
+        </tr>
+        <tr>
+          <td>F16</td>
+          <td>Search only finds exact text: “tomatos” finds nothing.</td>
+          <td>Browse search</td>
+          <td>H9</td>
+          <td><span class="sev s1">1</span></td>
+          <td>Tolerate small typos and suggest the nearest product.</td>
+        </tr>
+        <tr>
+          <td>F17</td>
+          <td>On the farm page the farmer's photo overlaps the edge of the info card, and the e-mail address breaks in the middle.</td>
+          <td>Farm page</td>
+          <td>H8</td>
+          <td><span class="sev s1">1</span></td>
+          <td>Move the photo inside the card; wrap long addresses at the “@”.</td>
+        </tr>
+        <tr>
+          <td>F18</td>
+          <td>In checkout the list of items appears above the “Order Summary” heading it belongs to.</td>
+          <td>Checkout sidebar</td>
+          <td>H4, H8</td>
+          <td><span class="sev s1">1</span></td>
+          <td>Put the heading first.</td>
+        </tr>
+      </table>
+
+      <div class="finding">
+        <figure class="narrow"><img src="img/eval/f10_mobile.jpg" alt="Browse page on a 390 px wide screen" /><figcaption>F10–F12 on a 390 px screen: flags only, a tall header, filters before products.</figcaption></figure>
+        <figure><img src="img/eval/f13_placeholders.jpg" alt="Checkout form with example values in empty fields" /><figcaption>F13: the empty phone and postal-code fields look filled in.</figcaption></figure>
+      </div>
+
+      <h2 id="competitors">4. Compared with the competitor apps (Exercise 2)</h2>
+      <p>We checked each problem found in Rohlik.cz, Scuk.cz and farm social pages against the FreshRoots prototype.</p>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Competitor problem</th>
+          <th>Sev.</th>
+          <th>In FreshRoots</th>
+        </tr>
+        <tr><td>P1</td><td>Product origin is hidden</td><td><span class="sev s3">3</span></td><td class="ok">✔ Solved: every card shows farm, distance and organic badge</td></tr>
+        <tr><td>P2</td><td>Can't filter by distance</td><td><span class="sev s3">3</span></td><td class="ok">✔ Solved: 3 / 5 / 10 km filter and a zoomable map</td></tr>
+        <tr><td>P3</td><td>Total cost unclear until checkout</td><td><span class="sev s3">3</span></td><td class="ok">✔ Solved: fee, total and free-delivery progress always visible</td></tr>
+        <tr><td>P4</td><td>Czech only / partial translation</td><td><span class="sev s4">4</span></td><td class="part">◐ Mostly solved: 7 languages, but farmer-added products stay in English (F7)</td></tr>
+        <tr><td>P5</td><td>Weak feedback after “Add to cart”</td><td><span class="sev s2">2</span></td><td class="ok">✔ Solved: stepper, animated badge, toast</td></tr>
+        <tr><td>P6</td><td>Contacting the farmer means leaving the site</td><td><span class="sev s2">2</span></td><td class="part">◐ Partly: works for logged-in users, not for guests (F1)</td></tr>
+        <tr><td>P7</td><td>Delivery time hard to choose</td><td><span class="sev s2">2</span></td><td class="part">◐ Partly: clear 2-hour slots, but only 3 days ahead (F2)</td></tr>
+        <tr><td>P8</td><td>Cluttered layout, small text</td><td><span class="sev s2">2</span></td><td class="ok">✔ Solved on desktop (phone header: F11)</td></tr>
+        <tr><td>P9</td><td>No tools for farmers to manage orders</td><td><span class="sev s3">3</span></td><td class="ok">✔ Solved: farmer portal (needs undo: F3, F4)</td></tr>
+      </table>
+      <p>
+        The competitor apps had one catastrophic problem (P4) and four major ones. In FreshRoots nothing is catastrophic, and the four major
+        problems are all about <b>missing undo or missing information</b>, not about the core shopping flow. These problems were cheap to fix, and all four are fixed now (section 7).
+      </p>
+
+      <h2 id="golden">5. Shneiderman's eight golden rules</h2>
+      <table>
+        <tr>
+          <th>Rule</th>
+          <th>Rating</th>
+          <th>Evidence</th>
+        </tr>
+        <tr><td>1. Strive for consistency</td><td class="ok">✔ mostly</td><td>Same cards, buttons and status pills everywhere; exception: untranslated farmer products (F7).</td></tr>
+        <tr><td>2. Seek universal usability</td><td class="part">◐</td><td>7 languages, keyboard support and visible focus; phone layout needs work (F10–F12).</td></tr>
+        <tr><td>3. Offer informative feedback</td><td class="ok">✔</td><td>Toasts, cart badge, stock warnings (“Only 3 left”), free-delivery progress bar.</td></tr>
+        <tr><td>4. Design dialogs to yield closure</td><td class="ok">✔</td><td>Order confirmation with number, slot, farms and a 4-step tracker.</td></tr>
+        <tr><td>5. Prevent errors</td><td class="part">◐</td><td>Stock limits and inline form validation prevent errors; deleting and resetting do not (F3, F5).</td></tr>
+        <tr><td>6. Permit easy reversal of actions</td><td class="fail">✘</td><td>No undo for deleting products or changing order status (F3, F4).</td></tr>
+        <tr><td>7. Keep users in control</td><td class="ok">✔ mostly</td><td>Filters, map zoom and cart are all user-driven; the 3-day slot limit takes control away (F2).</td></tr>
+        <tr><td>8. Reduce short-term memory load</td><td class="ok">✔</td><td>Cart grouped by farm, checkout pre-filled from the profile, “Order again”.</td></tr>
+      </table>
+
+      <h2 id="good">6. What works well (keep)</h2>
+      <div class="finding">
+        <ul class="tight">
+          <li><b>Cart grouped by farm</b> with delivery fee and a free-delivery progress bar: the total is never a surprise (H1).</li>
+          <li><b>Error messages</b> are specific and next to the field (“Enter a valid postal code (e.g. 110 00)”) (H9).</li>
+          <li><b>Stock limits</b>: “Only 4 left”, a disabled “Sold out” button, and quantities that cannot exceed the stock (H5).</li>
+          <li><b>Order tracker</b> with the same four steps for customers and farmers: both sides share one mental model (H4).</li>
+          <li><b>Farmer actions say what will happen</b> (“Mark as Preparing”), and the portal shows counts on every tab (H1, H6).</li>
+          <li><b>Clear roles</b>: customers and farmers register differently, see a role badge, and cannot open each other's pages.</li>
+        </ul>
+        <div>
+          <figure><img src="img/eval/ok_cart.jpg" alt="Cart grouped by farm with order summary" /><figcaption>Cart grouped by farm, with a free-delivery progress bar.</figcaption></figure>
+          <figure style="margin-top: 12px"><img src="img/eval/ok_tracker.jpg" alt="Order with a status tracker per farm" /><figcaption>The customer sees the status of each farm's part of the order.</figcaption></figure>
+        </div>
+      </div>
+
+      <h2 id="fixes">7. Fixes made after the evaluation</h2>
+      <p>We fixed all four major problems and checked each fix in the browser (an automated end-to-end check of every case, plus the earlier login and role checks).</p>
+      <table>
+        <tr><th>#</th><th>Problem</th><th>What we changed</th><th>Status</th></tr>
+        <tr><td>F1</td><td>Guests never see the farmer's reply</td><td>Only customers can write. A guest sees “Please log in to message the farmer, so that you can read the reply” with a <b>Log in</b> button that returns them to the same farm page. The dialog now says where the reply will appear (My account → Messages). Farmers are told to use a customer account.</td><td class="ok">✔ Fixed</td></tr>
+        <tr><td>F2</td><td>Delivery only 3 days ahead</td><td>A two-step picker: choose one of the <b>next 7 days</b>, then a 2-hour window. The chosen slot is repeated in words (“Chosen: Friday 18 December, 17:00–19:00”) and its day is ticked.</td><td class="ok">✔ Fixed</td></tr>
+        <tr><td>F3</td><td>Delete without confirmation or undo</td><td>The toast after deleting has an <b>Undo</b> button for 7 seconds. It restores the product in its place and puts it back in customers' carts.</td><td class="ok">✔ Fixed</td></tr>
+        <tr><td>F4</td><td>Order status only moves forward</td><td>The toast after a status change has an <b>Undo</b> button that sets the previous status again.</td><td class="ok">✔ Fixed</td></tr>
+      </table>
+      <p>Walking through the tasks again: <b>T2</b> (Friday evening order) and <b>T3</b> (Martin's question, after logging in) now succeed, so <b>7 of 8 tasks</b> pass; T4 stays partial until F7 (farmer products in one language) and F10 (flags on phones) are fixed.</p>
+      <div class="finding">
+        <figure><img src="img/eval/fix_f1.jpg" alt="Message dialog asking a guest to log in" /><figcaption>F1 after: a guest is asked to log in first.</figcaption></figure>
+        <figure><img src="img/eval/fix_f2.jpg" alt="Delivery slot picker with 7 days" /><figcaption>F2 after: 7 days, then a time window, with the choice confirmed in words.</figcaption></figure>
+      </div>
+      <figure style="max-width: 520px"><img src="img/eval/fix_f3.jpg" alt="Toast with an Undo button" /><figcaption>F3 / F4 after: every delete and status change can be undone.</figcaption></figure>
+
+      <h2 id="next">8. Limitations and next steps</h2>
+      <ul class="tight">
+        <li>
+          <b>Evaluator bias.</b> We evaluated our own product, which tends to hide problems. Nielsen recommends 3–5 independent evaluators.
+          Each team member should rate the severities above on their own; we will then use the average.
+        </li>
+        <li><b>No real users.</b> Expert methods predict problems; they do not measure how long tasks take or how satisfied people are.</li>
+        <li>
+          <b>Next:</b> (1) fix the minor problems, starting with the phone layout (F10–F12) and translations of farmer products (F7); (2) test with 3–5 real users using the same 5 customer tasks as for the competitor apps plus the
+          3 farmer tasks, measuring completion, time, errors and SUS; (3) compare those results with this evaluation.
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

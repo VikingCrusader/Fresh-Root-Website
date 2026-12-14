@@ -528,9 +528,14 @@ main {
 .product-image {
   position: relative;
   aspect-ratio: 4 / 3;
+  flex-shrink: 0;
+  overflow: hidden;
   background: var(--green-100);
 }
+/* absolute, so the image's own shape can never stretch the 4:3 frame */
 .product-image img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -675,6 +680,10 @@ a.farmer-info:hover {
 .field {
   display: block;
 }
+/* the hidden attribute must win over display rules like the one above */
+[hidden] {
+  display: none !important;
+}
 .field input,
 .field select,
 textarea {
@@ -764,6 +773,7 @@ textarea:focus {
   align-items: start;
 }
 .map-box {
+  position: relative;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);
@@ -773,6 +783,47 @@ textarea:focus {
   width: 100%;
   height: auto;
   display: block;
+  touch-action: none; /* pinch and drag move the map, not the page */
+  user-select: none;
+}
+.farm-map.is-zoomed {
+  cursor: grab;
+}
+.farm-map.dragging {
+  cursor: grabbing;
+}
+.farm-map .ring {
+  vector-effect: non-scaling-stroke;
+}
+.map-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.map-zoom button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--green-900);
+  font: 700 1.35rem/1 var(--font);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.map-zoom button:hover:not(:disabled) {
+  background: var(--green-100);
+}
+.map-zoom button:focus-visible {
+  outline: 3px solid var(--green-700);
+  outline-offset: 2px;
+}
+.map-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .map-bg {
   fill: #eaf2e3;
@@ -812,7 +863,7 @@ textarea:focus {
   fill: rgba(47, 111, 219, 0.2);
   stroke: none;
   animation: pulse 2s infinite;
-  transform-origin: 400px 240px;
+  transform-origin: 0 0;
 }
 @keyframes pulse {
   50% {
@@ -1805,5 +1856,408 @@ textarea:focus {
   }
   .tracker {
     font-size: 0.7rem;
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Theme v3 — visual refresh based on the two Gemini Hydrogen concepts
+   (warm cream background, serif display headings, light header with
+   pill navigation, pill buttons and chips, softer rounded cards).
+   Only overrides; delete this block to return to the previous look.
+   ═════════════════════════════════════════════════════════════════════════ */
+:root {
+  --cream: #f6f2e8;
+  --paper: #fffdf8;
+  --line: #e7e0d0;
+  --radius: 18px;
+  --shadow: 0 1px 3px rgba(45, 60, 35, 0.06), 0 6px 18px rgba(45, 60, 35, 0.06);
+  --shadow-lg: 0 14px 36px rgba(29, 61, 41, 0.16);
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "PingFang SC",
+    "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+h1,
+h2,
+.brand-text strong,
+.carousel-caption h1,
+.why-card h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+}
+h2 {
+  font-size: 1.55rem;
+}
+
+/* language bar: one segmented pill */
+.lang-bar {
+  background: var(--green-900);
+  padding: 7px 16px;
+}
+.lang-btn {
+  border-color: transparent;
+  padding: 4px 12px;
+}
+.lang-btn.active {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* header: light paper bar, dark text, pill navigation */
+.site-header {
+  background: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--green-900);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+.brand img {
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.brand,
+.brand-text strong {
+  color: var(--green-900);
+}
+.brand-text small {
+  color: var(--muted);
+  opacity: 1;
+}
+.main-nav {
+  background: #f1ece0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  flex: 0 1 auto;
+  margin: 0 auto;
+}
+.main-nav a {
+  color: var(--green-900);
+  border-radius: 999px;
+}
+.main-nav a:hover {
+  background: rgba(45, 90, 61, 0.08);
+}
+.main-nav a.active {
+  background: var(--green-800);
+  color: #fff;
+}
+.cart-link {
+  background: var(--green-800);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 9px 16px;
+}
+.cart-link:hover {
+  background: var(--green-900);
+}
+.cart-link.active {
+  background: var(--green-900);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(45, 90, 61, 0.2);
+}
+.cart-badge {
+  background: #e0823d;
+  color: #fff;
+}
+.cart-badge.is-empty,
+.cart-link.active .cart-badge.is-empty {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.site-header .btn-light {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.acct-link {
+  color: var(--green-900);
+  border-radius: 999px;
+}
+.acct-link:hover {
+  background: rgba(45, 90, 61, 0.08);
+}
+.acct-link.active {
+  background: var(--green-100);
+}
+.site-header .link-btn.light {
+  color: var(--green-800);
+}
+
+/* buttons, inputs, chips: pill shapes */
+.btn {
+  border-radius: 999px;
+}
+.btn-primary:hover {
+  box-shadow: 0 6px 16px rgba(29, 61, 41, 0.22);
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--green-900);
+  font-weight: 600;
+  padding: 7px 14px;
+}
+.chip:hover {
+  border-color: var(--green-600);
+  background: #fff;
+}
+.chip.active {
+  border-color: var(--green-800);
+}
+.stepper {
+  border-radius: 999px;
+}
+.search-bar {
+  border-radius: 999px;
+  padding: 7px 7px 7px 16px;
+  border: 1px solid var(--line);
+}
+
+/* hero: rounder, caption on the left like the concept's banner */
+.carousel {
+  border-radius: 28px;
+}
+.carousel-caption {
+  left: 40px;
+  transform: none;
+  text-align: left;
+  width: min(80%, 620px);
+  background: rgba(29, 61, 41, 0.82);
+  border-radius: 20px;
+  padding: 22px 30px;
+  backdrop-filter: blur(4px);
+}
+.carousel-caption h1 {
+  font-size: clamp(1.4rem, 3.2vw, 2.4rem);
+}
+
+/* cards */
+.card,
+.product-card,
+.farm-card,
+.why-card {
+  background: var(--paper);
+  border-color: var(--line);
+  border-radius: var(--radius);
+}
+.product-card:hover,
+.farm-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+.product-image {
+  background: #f3eee2;
+}
+.badge-organic {
+  background: var(--green-800);
+  color: #fff;
+}
+.product-price {
+  font-size: 1.3rem;
+}
+.map-box {
+  border-radius: 22px;
+}
+
+@media (max-width: 720px) {
+  .carousel-caption {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    padding: 16px 18px;
+  }
+  .main-nav {
+    background: none;
+    border: none;
+  }
+}
+
+/* ───── registration: customer / farmer ───── */
+.role-pick,
+.cat-pick {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.role-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.role-pick legend {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+}
+.role-card {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+.role-card input {
+  position: absolute;
+  opacity: 0;
+}
+.role-card b,
+.role-card small {
+  display: block;
+}
+.role-card small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.role-icon {
+  font-size: 1.6rem;
+}
+.role-card.active {
+  border-color: var(--green-800);
+  background: var(--green-50);
+}
+.role-card:focus-within {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.farm-fields {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--green-600);
+  border-radius: 14px;
+  background: var(--green-50);
+}
+.chip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chip-check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.chip-check:focus-within {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.chip-check.active {
+  background: var(--green-800);
+  color: #fff;
+}
+
+/* header: who is logged in */
+.role-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.role-customer {
+  background: #e6effa;
+  color: #23518f;
+}
+.role-farmer {
+  background: #fdf0d8;
+  color: #7a4f00;
+}
+
+/* farmer portal: new farm without products */
+.first-product {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  border: 2px dashed var(--green-600);
+}
+.first-product p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+.first-product .big {
+  font-size: 2rem;
+}
+@media (max-width: 480px) {
+  .role-pick {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ───── fixes from the expert evaluation ───── */
+/* F2: delivery day chips + time windows */
+.day-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+}
+.day-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green-900);
+  font: inherit;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.day-chip:hover {
+  border-color: var(--green-600);
+}
+.day-chip.active {
+  border-color: var(--green-800);
+  background: var(--green-100);
+}
+.day-chip.has-slot::after {
+  content: " ✓";
+  color: var(--green-700);
+}
+.slot-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.slot-row .slot {
+  position: relative;
+}
+.slot-chosen {
+  margin: 10px 0 0;
+  font-weight: 600;
+  color: var(--green-800);
+  min-height: 1.5em;
+}
+/* F3 / F4: undo in toasts */
+.toast-undo {
+  margin-left: 8px;
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toast-undo:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+@media (max-width: 480px) {
+  .slot-row {
+    grid-template-columns: 1fr;
   }
 }

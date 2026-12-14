@@ -21,9 +21,9 @@ loadCatalog();
 const state = {
   cart: FRStore.get("fr_cart", {}),
   follows: FRStore.get("fr_follow", []),
-  user: FRStore.get("fr_user", null),
+  user: Auth.current(), // checked against the account list (auth.js)
   browse: { q: "", cat: "all", dist: 0, organic: false, sort: "relevance" },
-  map: { cat: "all", dist: 0, selected: null },
+  map: { cat: "all", dist: 0, selected: null, zoom: { k: 1, x: 400, y: 240 } }, // zoom: scale + view centre in map units
   draft: {}, // checkout form values (kept when switching language)
   accTab: "orders",
   fpTab: "overview",
@@ -90,13 +90,27 @@ function updateBadge(bump) {
 }
 
 /* ───────────── toast + modal ───────────── */
-function toast(msg, kind = "ok") {
+/** Short message at the bottom. Pass `undo` (a function) to add an "Undo" button and keep the toast longer. */
+function toast(msg, kind = "ok", undo) {
   const el = document.createElement("div");
   el.className = "toast toast-" + kind;
   el.textContent = msg;
+  const life = undo ? 7000 : 2400;
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "toast-undo";
+    b.textContent = t("undo");
+    b.addEventListener("click", () => {
+      el.remove();
+      undo();
+      toast(t("undone"), "info");
+    });
+    el.append(" ", b);
+  }
   $("#toasts").appendChild(el);
-  setTimeout(() => el.classList.add("out"), 2400);
-  setTimeout(() => el.remove(), 2800);
+  setTimeout(() => el.classList.add("out"), life);
+  setTimeout(() => el.remove(), life + 400);
 }
 
 let lastFocus = null;
@@ -376,6 +390,142 @@ function farmXY(f) {
   const a = (f.angle * Math.PI) / 180;
   return { x: MAP.cx + f.distance * MAP.s * Math.cos(a), y: MAP.cy + f.distance * MAP.s * Math.sin(a) };
 }
+/* zoom + pan: we only change the SVG viewBox. Pins, "You" and ring labels sit in
+   .no-zoom groups that are scaled by 1/k, so they keep the same size on screen. */
+const MAP_ZOOM = { min: 1, max: 4, step: 1.5 };
+function mapView() {
+  const z = state.map.zoom;
+  const w = MAP.w / z.k;
+  const h = MAP.h / z.k;
+  return { x: z.x - w / 2, y: z.y - h / 2, w, h };
+}
+function clampMapZoom(z) {
+  z.k = Math.min(MAP_ZOOM.max, Math.max(MAP_ZOOM.min, z.k));
+  const hw = MAP.w / z.k / 2;
+  const hh = MAP.h / z.k / 2;
+  z.x = Math.min(MAP.w - hw, Math.max(hw, z.x));
+  z.y = Math.min(MAP.h - hh, Math.max(hh, z.y));
+}
+function viewBoxAttr() {
+  const v = mapView();
+  return `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`;
+}
+function noZoomAttr() {
+  return `scale(${(1 / state.map.zoom.k).toFixed(4)})`;
+}
+function applyMapZoom() {
+  const svg = $(".farm-map");
+  if (!svg) return;
+  const k = state.map.zoom.k;
+  svg.setAttribute("viewBox", viewBoxAttr());
+  svg.querySelectorAll(".no-zoom").forEach((g) => g.setAttribute("transform", noZoomAttr()));
+  svg.classList.toggle("is-zoomed", k > MAP_ZOOM.min);
+  const set = (dir, off) => {
+    const b = $(`.map-zoom [data-id="${dir}"]`);
+    if (b) b.disabled = off;
+  };
+  set("in", k >= MAP_ZOOM.max - 0.001);
+  set("out", k <= MAP_ZOOM.min + 0.001);
+  set("reset", k <= MAP_ZOOM.min + 0.001);
+}
+// zoom by `factor`, keeping map point (px, py) under the same spot on screen
+function zoomMapAt(factor, px, py) {
+  const z = state.map.zoom;
+  const nk = Math.min(MAP_ZOOM.max, Math.max(MAP_ZOOM.min, z.k * factor));
+  if (px === undefined) {
+    px = z.x;
+    py = z.y;
+  }
+  z.x = px + ((z.x - px) * z.k) / nk;
+  z.y = py + ((z.y - py) * z.k) / nk;
+  z.k = nk;
+  clampMapZoom(z);
+  applyMapZoom();
+}
+function mapPoint(svg, clientX, clientY) {
+  const r = svg.getBoundingClientRect();
+  const v = mapView();
+  return { x: v.x + ((clientX - r.left) / r.width) * v.w, y: v.y + ((clientY - r.top) / r.height) * v.h };
+}
+function bindMapZoom() {
+  const svg = $(".farm-map");
+  if (!svg) return;
+  const pts = new Map(); // active pointers (mouse / fingers)
+  let moved = 0;
+  let pinch = null;
+
+  svg.addEventListener(
+    "wheel",
+    (e) => {
+      // zooming out when already fully out: let the page scroll instead
+      if (e.deltaY > 0 && state.map.zoom.k <= MAP_ZOOM.min) return;
+      e.preventDefault();
+      const p = mapPoint(svg, e.clientX, e.clientY);
+      zoomMapAt(e.deltaY < 0 ? 1.25 : 1 / 1.25, p.x, p.y);
+    },
+    { passive: false }
+  );
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = 0;
+    pinch = null;
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId);
+    const cur = { x: e.clientX, y: e.clientY };
+    pts.set(e.pointerId, cur);
+    if (pts.size === 1) {
+      moved += Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y);
+      if (moved < 5 || state.map.zoom.k <= MAP_ZOOM.min) return;
+      if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId);
+      svg.classList.add("dragging");
+      const unit = mapView().w / svg.getBoundingClientRect().width; // map units per screen px
+      const z = state.map.zoom;
+      z.x -= (cur.x - prev.x) * unit;
+      z.y -= (cur.y - prev.y) * unit;
+      clampMapZoom(z);
+      applyMapZoom();
+    } else if (pts.size === 2) {
+      moved = 99;
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) {
+        const mid = mapPoint(svg, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        zoomMapAt(d / pinch, mid.x, mid.y);
+      }
+      pinch = d;
+    }
+  });
+  const end = (e) => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (!pts.size) svg.classList.remove("dragging");
+  };
+  svg.addEventListener("pointerup", end);
+  svg.addEventListener("pointercancel", end);
+  // a drag must not count as a click on a pin
+  svg.addEventListener(
+    "click",
+    (e) => {
+      if (moved >= 5) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true
+  );
+}
+
+function mapZoomControls() {
+  return `<div class="map-zoom" role="group" aria-label="${t("map_zoom")}">
+    <button type="button" data-action="map-zoom" data-id="in" aria-label="${t("map_zoom_in")}" title="${t("map_zoom_in")}">+</button>
+    <button type="button" data-action="map-zoom" data-id="out" aria-label="${t("map_zoom_out")}" title="${t("map_zoom_out")}">−</button>
+    <button type="button" data-action="map-zoom" data-id="reset" aria-label="${t("map_zoom_reset")}" title="${t("map_zoom_reset")}">⟲</button>
+  </div>`;
+}
+
 function mapMatch(f) {
   const m = state.map;
   return (m.cat === "all" || f.cats.includes(m.cat)) && (!m.dist || f.distance <= m.dist);
@@ -391,14 +541,17 @@ function svgMap() {
     return `<g class="${cls}" data-action="pin" data-id="${f.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(
       1
     )})" tabindex="${mapMatch(f) ? 0 : -1}" role="button" aria-label="${esc(f.name)}, ${awayText(f.distance)}">
-        <circle class="pin-halo" r="24"></circle>
-        <path d="M0 6 C -14 -8 -14 -28 0 -28 C 14 -28 14 -8 0 6 Z" fill="${c}" stroke="#fff" stroke-width="2.5"></path>
-        <text class="pin-emoji" y="-12" text-anchor="middle">${catIcon(f.cats[0])}</text>
-        <text class="pin-label" y="24" text-anchor="middle">${esc(f.name)}</text>
+        <g class="no-zoom" transform="${noZoomAttr()}">
+          <circle class="pin-halo" r="24"></circle>
+          <path d="M0 6 C -14 -8 -14 -28 0 -28 C 14 -28 14 -8 0 6 Z" fill="${c}" stroke="#fff" stroke-width="2.5"></path>
+          <text class="pin-emoji" y="-12" text-anchor="middle">${catIcon(f.cats[0])}</text>
+          <text class="pin-label" y="24" text-anchor="middle">${esc(f.name)}</text>
+        </g>
       </g>`;
   }).join("");
 
-  return `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" class="farm-map" role="img" aria-label="${t("map_title")}">
+  const k = state.map.zoom.k;
+  return `<svg viewBox="${viewBoxAttr()}" class="farm-map${k > MAP_ZOOM.min ? " is-zoomed" : ""}" role="img" aria-label="${t("map_title")}">
     <rect width="${MAP.w}" height="${MAP.h}" class="map-bg"></rect>
     <path class="map-park" d="M80 60 q60 -30 120 10 q30 40 -20 70 q-70 30 -110 -20 z"></path>
     <path class="map-park" d="M600 330 q70 -20 110 30 q10 60 -70 70 q-70 0 -60 -50 z"></path>
@@ -410,13 +563,15 @@ function svgMap() {
     <path class="map-road minor" d="M520 0 L 470 480"></path>
     <circle class="ring" cx="${MAP.cx}" cy="${MAP.cy}" r="${r10}"></circle>
     <circle class="ring" cx="${MAP.cx}" cy="${MAP.cy}" r="${r5}"></circle>
-    <text class="ring-label" x="${MAP.cx + 4}" y="${MAP.cy - r5 - 6}">${kmText(5)}</text>
-    <text class="ring-label" x="${MAP.cx + 4}" y="${MAP.cy - r10 + 16}">${kmText(10)}</text>
-    <g class="you">
-      <circle cx="${MAP.cx}" cy="${MAP.cy}" r="22" class="you-pulse"></circle>
-      <circle cx="${MAP.cx}" cy="${MAP.cy}" r="11"></circle>
-      <text x="${MAP.cx}" y="${MAP.cy + 34}" text-anchor="middle" class="you-label">📍 ${t("map_you")}</text>
-    </g>
+    <g transform="translate(${MAP.cx + 4} ${MAP.cy - r5 - 6})"><g class="no-zoom" transform="${noZoomAttr()}">
+      <text class="ring-label">${kmText(5)}</text></g></g>
+    <g transform="translate(${MAP.cx + 4} ${MAP.cy - r10 + 16})"><g class="no-zoom" transform="${noZoomAttr()}">
+      <text class="ring-label">${kmText(10)}</text></g></g>
+    <g class="you" transform="translate(${MAP.cx} ${MAP.cy})"><g class="no-zoom" transform="${noZoomAttr()}">
+      <circle r="22" class="you-pulse"></circle>
+      <circle r="11"></circle>
+      <text y="34" text-anchor="middle" class="you-label">📍 ${t("map_you")}</text>
+    </g></g>
     ${pins}
   </svg>`;
 }
@@ -459,7 +614,9 @@ function viewMap() {
 }
 
 function renderMapParts() {
-  $("#map-box").innerHTML = svgMap();
+  $("#map-box").innerHTML = svgMap() + mapZoomControls();
+  bindMapZoom();
+  applyMapZoom();
   $("#map-card").innerHTML = mapCardHtml();
   const list = [...FARMS].filter(mapMatch).sort((a, b) => a.distance - b.distance);
   $("#map-list").innerHTML = list.length ? list.map(farmCard).join("") : `<div class="empty"><p>${t("map_no_farms")}</p></div>`;
@@ -488,7 +645,7 @@ function viewFarm(id) {
           <dt>🌱 ${t("farm_method")}</dt><dd>${f.organic ? t("method_organic") : t("method_conventional")}</dd>
           <dt>📞 ${t("farm_phone")}</dt><dd><a href="tel:${f.phone.replace(/\s/g, "")}">${f.phone}</a></dd>
           <dt>📧 ${t("farm_email")}</dt><dd><a href="mailto:${f.email}">${f.email}</a></dd>
-          <dt>📸 ${t("farm_instagram")}</dt><dd>@${f.instagram}</dd>
+          ${f.instagram ? `<dt>📸 ${t("farm_instagram")}</dt><dd>@${esc(f.instagram)}</dd>` : ""}
         </dl>
         <div class="btn-col">
           <button type="button" class="btn ${fol ? "btn-secondary" : "btn-primary"}" data-action="follow" data-id="${f.id}" aria-pressed="${fol}">${
@@ -509,10 +666,25 @@ function viewFarm(id) {
 
 function openMessage(id) {
   const f = farmById(id);
+  const head = `<h2 id="m-title">✉️ ${t("msg_title", { farm: esc(f.name) })}</h2>`;
+  // F1: a reply can only be shown in "My account", so only customers can write
+  if (!state.user || state.user.role !== "customer") {
+    const guest = !state.user;
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      ${head}
+      <p>🔒 ${t(guest ? "msg_login_needed" : "msg_customer_only")}</p>
+      <div class="btn-row end">
+        <button type="button" class="btn btn-ghost" data-action="modal-close">${t("msg_cancel")}</button>
+        ${guest ? `<a class="btn btn-primary" href="login.html?next=${encodeURIComponent("#/farm/" + f.id)}">${t("go_login")}</a>` : ""}
+      </div>
+    </div>`);
+    return;
+  }
   openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
-    <h2 id="m-title">✉️ ${t("msg_title", { farm: esc(f.name) })}</h2>
+    ${head}
     <textarea id="m-text" rows="5" placeholder="${t("msg_ph")}"></textarea>
     <small class="err" id="m-err"></small>
+    <p class="muted small">ℹ️ ${t("msg_reply_where")}</p>
     <div class="btn-row end">
       <button type="button" class="btn btn-ghost" data-action="modal-close">${t("msg_cancel")}</button>
       <button type="button" class="btn btn-primary" data-action="msg-send" data-id="${f.id}">${t("msg_send")}</button>
@@ -578,12 +750,35 @@ function viewCart() {
 function slotDays() {
   const days = [];
   const d = new Date();
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 7; i++) {
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
     const iso = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
     days.push({ iso, date: x });
   }
   return days;
+}
+/** F2: choose one of the next 7 days, then one of its time windows. */
+function slotPicker() {
+  const d = state.draft;
+  const days = slotDays();
+  if (d.slot && !days.some((x) => d.slot.startsWith(x.iso + "|"))) d.slot = ""; // an old slot that is no longer offered
+  if (!d.slotDay || !days.some((x) => x.iso === d.slotDay)) d.slotDay = d.slot ? d.slot.split("|")[0] : days[0].iso;
+  const chosen = d.slot ? t("co_slot_chosen", { slot: slotText({ date: d.slot.split("|")[0], win: d.slot.split("|")[1] }) }) : "";
+  return `<p class="field-label">${t("co_slot_day")}</p>
+    <div class="day-chips">${days
+      .map((day) => {
+        const on = day.iso === d.slotDay;
+        const has = d.slot && d.slot.startsWith(day.iso + "|");
+        return `<button type="button" class="day-chip${on ? " active" : ""}${has ? " has-slot" : ""}" data-action="slot-day" data-id="${
+          day.iso
+        }" aria-pressed="${on}">${fmtDay(day.date)}</button>`;
+      })
+      .join("")}</div>
+    <div class="slot-row" role="radiogroup" aria-label="${t("co_slot")}">${DELIVERY_WINDOWS.map((w) => {
+      const v = d.slotDay + "|" + w;
+      return `<label class="slot"><input type="radio" name="slot" value="${v}" ${d.slot === v ? "checked" : ""} /><span>${w}</span></label>`;
+    }).join("")}</div>
+    <p class="slot-chosen" id="slot-chosen" aria-live="polite">${chosen}</p>`;
 }
 function fmtDay(date, long) {
   const opts = long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric", month: "numeric" };
@@ -604,6 +799,14 @@ const CO_FIELDS = [
 ];
 
 function viewCheckout() {
+  if (state.user && state.user.role === "farmer") {
+    return `<section class="page"><div class="empty big-empty"><span class="big">🧑‍🌾</span>
+      <p>${t("farmer_no_checkout")}</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn btn-outline" href="#/cart">${t("co_back")}</a>
+        <button type="button" class="btn btn-primary" data-action="logout">${t("nav_logout")}</button>
+      </div></div></section>`;
+  }
   if (!cartLines().length) {
     location.replace("#/cart");
     return "";
@@ -619,7 +822,6 @@ function viewCheckout() {
   }
   if (d.city == null) d.city = "Praha";
   if (!d.pay) d.pay = "card";
-  const days = slotDays();
   return `<section class="page">
     <button type="button" class="link-btn" data-action="go" data-href="#/cart">← ${t("co_back")}</button>
     <h1>${t("checkout_title")}</h1>
@@ -643,18 +845,7 @@ function viewCheckout() {
         <fieldset class="card">
           <legend>🕑 ${t("co_slot")} *</legend>
           <p class="muted">${t("co_slot_hint")}</p>
-          <div class="slot-grid" role="radiogroup">
-            ${days
-              .map(
-                (day) => `<div class="slot-day"><strong>${fmtDay(day.date)}</strong>
-                ${DELIVERY_WINDOWS.map((w) => {
-                  const v = day.iso + "|" + w;
-                  return `<label class="slot"><input type="radio" name="slot" value="${v}" ${d.slot === v ? "checked" : ""} /><span>${w}</span></label>`;
-                }).join("")}
-              </div>`
-              )
-              .join("")}
-          </div>
+          <div id="slot-area">${slotPicker()}</div>
           <small class="err" id="err-slot"></small>
         </fieldset>
 
@@ -717,6 +908,9 @@ function bindCheckout() {
     if (e.target.name === "slot") {
       state.draft.slot = e.target.value;
       $("#err-slot").textContent = "";
+      $("#slot-area").innerHTML = slotPicker();
+      const r = $(`input[name="slot"][value="${e.target.value}"]`);
+      if (r) r.focus();
     }
     if (e.target.name === "pay") state.draft.pay = e.target.value;
   });
@@ -1115,7 +1309,11 @@ function fpOverview(f, prods, orders, open, unanswered) {
   const revenue = orders.reduce((a, o) => a + farmPart(o, f.id), 0);
   const stat = (icon, n, key, href) =>
     `<a class="stat-card" href="${href}"><span class="stat-icon">${icon}</span><b>${n}</b><span>${t(key)}</span></a>`;
-  return `<div class="stat-grid">
+  const first = prods.length
+    ? ""
+    : `<div class="card first-product"><span class="big">🌱</span><p>${t("fp_first_product")}</p>
+        <a class="btn btn-primary" href="#/farmer/products">＋ ${t("fp_add")}</a></div>`;
+  return `${first}<div class="stat-grid">
       ${stat("🥕", active.length, "fp_stat_products", "#/farmer/products")}
       ${stat("⏳", low.length, "fp_stat_low", "#/farmer/products")}
       ${stat("📦", open.length, "fp_stat_orders", "#/farmer/orders")}
@@ -1279,7 +1477,15 @@ function advanceStatus(orderId) {
   o.farmStatus[f.id] = next;
   saveOrders(orders);
   render();
-  toast(`#${o.id}: ${t("status_" + next)}`);
+  // F4: a status set by mistake can be taken back
+  toast(`#${o.id}: ${t("status_" + next)}`, "ok", () => {
+    const list = FRStore.get("fr_orders", []);
+    const again = list.find((x) => x.id === orderId);
+    if (!again) return;
+    again.farmStatus[f.id] = cur;
+    saveOrders(list);
+    render();
+  });
 }
 
 function deleteProduct(id) {
@@ -1287,13 +1493,22 @@ function deleteProduct(id) {
   const i = PRODUCTS.findIndex((p) => p.id === id && f && p.farm === f.id);
   if (i < 0) return;
   const name = pname(PRODUCTS[i]);
-  PRODUCTS.splice(i, 1);
+  const [removed] = PRODUCTS.splice(i, 1);
+  const inCart = state.cart[id];
   delete state.cart[id];
   saveCart();
   saveCatalog();
   updateBadge();
   render();
-  toast(`${t("fp_deleted")}: ${name}`, "info");
+  // F3: deleting is undoable for a few seconds
+  toast(`${t("fp_deleted")}: ${name}`, "info", () => {
+    PRODUCTS.splice(Math.min(i, PRODUCTS.length), 0, removed);
+    if (inCart) state.cart[id] = inCart;
+    saveCart();
+    saveCatalog();
+    updateBadge();
+    render();
+  });
 }
 
 function sendReply(msgId) {
@@ -1402,7 +1617,8 @@ function renderAccount() {
       state.user.role === "farmer"
         ? `<a class="acct-link" href="#/farmer" data-route="farmer">🧑‍🌾 ${t("nav_farmer")}</a>`
         : `<a class="acct-link" href="#/account" data-route="account" title="${t("nav_account")}">👤 ${t("hello", { name: esc(first) })}</a>`;
-    slot.innerHTML = `${link}
+    const role = state.user.role === "farmer" ? "farmer" : "customer";
+    slot.innerHTML = `<span class="role-pill role-${role}">${t("role_" + role)}</span>${link}
       <button type="button" class="link-btn light" data-action="logout">${t("nav_logout")}</button>`;
   } else {
     slot.innerHTML = `<a class="btn btn-light btn-sm" href="login.html">👤 ${t("nav_login")}</a>`;
@@ -1513,6 +1729,16 @@ document.addEventListener("click", (e) => {
       state.map.selected = id;
       renderMapParts();
       break;
+    case "slot-day":
+      state.draft.slotDay = id;
+      $("#slot-area").innerHTML = slotPicker();
+      $(`.day-chip[data-id="${id}"]`).focus();
+      break;
+    case "map-zoom":
+      if (id === "reset") state.map.zoom = { k: 1, x: MAP.cx, y: MAP.cy };
+      else zoomMapAt(id === "in" ? MAP_ZOOM.step : 1 / MAP_ZOOM.step);
+      applyMapZoom();
+      break;
     case "car-prev":
       goSlide(carIdx - 1);
       break;
@@ -1592,10 +1818,11 @@ document.addEventListener("click", (e) => {
       break;
     case "logout":
       state.user = null;
-      FRStore.remove("fr_user");
+      Auth.logout();
       renderAccount();
       toast(t("logged_out"), "info");
       if (["account", "farmer"].includes(state.route.page)) location.hash = "#/home";
+      else render();
       break;
   }
 });

@@ -9,8 +9,10 @@ It has two sides: a shop and account for customers, and a portal for farmers.
 |---|---|
 | `FreshRoots_Cooperative.html` | Main app (single page, hash routing) |
 | `login.html` | Log in / register for customers and farmers |
-| `presentation.html` | Interactive slide deck for Exercises 3–4 (← → keys, F = full screen) |
-| `i18n.js` | All UI text in 5 languages (EN, CS, DE, 简体中文, 繁體中文) |
+| `presentation.html` | Interactive slide deck for the final semestral project presentation (← → keys, F = full screen) |
+| `evaluation.html` | Exercise 6: expert usability evaluation (heuristic evaluation, cognitive walkthrough, golden rules) with screenshots in `img/eval/` |
+| `i18n.js` | All UI text in 7 languages (EN, CS, DE, 简体中文, 繁體中文, Українська, Tiếng Việt) |
+| `auth.js` | Accounts and login: customer / farmer roles, salted + hashed passwords, session check |
 | `data.js` | Demo farms, products, stock, demo accounts and seed orders |
 | `script.js` | App logic (cart, filters, map, checkout, account, farmer portal) |
 | `style.css` | Styles (responsive) |
@@ -43,4 +45,9 @@ Open `FreshRoots_Cooperative.html` or `presentation.html` in a browser. No build
 All data (cart, stock, orders, messages, accounts, language) is stored in the browser's `localStorage`.
 Use **Reset demo data** in the farmer portal to restore the starting state before a presentation.
 
-> Demo only: passwords are stored in plain text in the browser. A real product would use a server and hashed passwords.
+Register at `login.html#register` (choose **Customer** or **Farmer**). A farmer also enters farm name, phone, distance and
+product types; the farm then appears in the shop and on the map, and the farmer lands in the farmer portal.
+Farmers cannot check out, and customers cannot open the farmer portal. `login.html#register-farmer` opens the form with Farmer selected.
+
+> Prototype only: accounts live in this browser's `localStorage`. Passwords are stored as salted, stretched SHA-256
+> hashes (never in plain text), but a real product would keep accounts on a server.

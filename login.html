@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Log in — FreshRoots Cooperative</title>
     <link rel="icon" href="img/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body class="auth-page">
@@ -22,6 +25,19 @@
         </div>
 
         <form class="auth-form" id="auth-form" novalidate>
+          <fieldset class="role-pick" id="row-role" hidden>
+            <legend class="field-label" data-i18n="reg_role">I am registering as</legend>
+            <label class="role-card">
+              <input type="radio" name="role" value="customer" checked />
+              <span class="role-icon" aria-hidden="true">🛒</span>
+              <span><b data-i18n="role_customer">Customer</b><small data-i18n="role_customer_d">I want to buy local food</small></span>
+            </label>
+            <label class="role-card">
+              <input type="radio" name="role" value="farmer" />
+              <span class="role-icon" aria-hidden="true">🧑‍🌾</span>
+              <span><b data-i18n="role_farmer">Farmer</b><small data-i18n="role_farmer_d">I want to sell my products</small></span>
+            </label>
+          </fieldset>
           <label class="field" id="row-name" hidden>
             <span class="field-label" data-i18n="f_name">Full name</span>
             <input type="text" id="f-name" autocomplete="name" />
@@ -42,6 +58,38 @@
             <input type="password" id="f-pw2" autocomplete="new-password" />
             <small class="err" id="e-pw2"></small>
           </label>
+
+          <div class="farm-fields" id="farm-fields" hidden>
+            <label class="field">
+              <span class="field-label" data-i18n="f_farm_name">Farm name</span>
+              <input type="text" id="f-farm" autocomplete="organization" />
+              <small class="err" id="e-farm"></small>
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="farm_phone">Phone</span>
+              <input type="tel" id="f-phone" autocomplete="tel" placeholder="+420 777 123 456" />
+              <small class="err" id="e-phone"></small>
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="f_farm_distance">Distance from Prague centre (km)</span>
+              <input type="text" id="f-dist" inputmode="decimal" placeholder="4.5" />
+              <small class="err" id="e-dist"></small>
+            </label>
+            <fieldset class="field cat-pick" id="cat-pick">
+              <legend class="field-label" data-i18n="f_farm_cats">What do you produce?</legend>
+              <div class="chips" id="cat-list"></div>
+              <small class="err" id="e-cats"></small>
+            </fieldset>
+            <label class="check">
+              <input type="checkbox" id="f-organic" />
+              <span>🌱 <span data-i18n="fp_organic">Certified organic</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="f_farm_about">Short description of your farm</span>
+              <textarea id="f-about" rows="3" maxlength="300"></textarea>
+            </label>
+          </div>
+
           <p class="err" id="e-form" role="alert"></p>
           <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-btn"></button>
           <div class="hint" id="demo-hint">
@@ -55,28 +103,42 @@
     </div>
 
     <script src="i18n.js"></script>
+    <script src="auth.js"></script>
     <script src="data.js"></script>
     <script>
       "use strict";
       ensureDemoData();
       const DEMO = DEMO_CUSTOMER;
       const DEMO_FARM = FARMS[0];
-      let users = FRStore.get("fr_users", []);
-
-      let mode = location.hash === "#register" ? "register" : "login";
       const $ = (s) => document.querySelector(s);
+
+      // #register, #register-farmer or #farmer open the form in that mode
+      const startHash = location.hash.replace("#", "");
+      let mode = startHash.startsWith("register") || startHash === "farmer" ? "register" : "login";
+      if (startHash === "register-farmer" || startHash === "farmer") document.querySelector('input[name="role"][value="farmer"]').checked = true;
+
+      const role = () => document.querySelector('input[name="role"]:checked').value;
+
+      $("#cat-list").innerHTML = CATEGORIES.map(
+        (c) => `<label class="chip chip-check"><input type="checkbox" name="cat" value="${c.id}" /> ${c.icon} <span data-i18n="cat_${c.id}">${t("cat_" + c.id)}</span></label>`
+      ).join("");
 
       function paint() {
         const reg = mode === "register";
+        const farmer = reg && role() === "farmer";
         $("#auth-title").textContent = t(reg ? "register_title" : "login_title");
         $("#auth-sub").textContent = t(reg ? "register_sub" : "login_sub");
         $("#submit-btn").textContent = t(reg ? "btn_register" : "btn_login");
+        $("#row-role").hidden = !reg;
         $("#row-name").hidden = !reg;
         $("#row-pw2").hidden = !reg;
+        $("#farm-fields").hidden = !farmer;
         $("#f-pw").autocomplete = reg ? "new-password" : "current-password";
         $("#hint-customer").textContent = "🛒 " + t("demo_hint", { email: DEMO.email, pw: DEMO.pw });
         $("#hint-farmer").textContent = "🧑‍🌾 " + t("demo_hint_farmer", { email: DEMO_FARM.email, pw: FARMER_PW });
         $("#demo-hint").hidden = reg;
+        document.querySelectorAll(".role-card").forEach((c) => c.classList.toggle("active", c.querySelector("input").checked));
+        document.querySelectorAll(".chip-check").forEach((c) => c.classList.toggle("active", c.querySelector("input").checked));
         ["#tab-login", "#tab-register"].forEach((sel) => {
           const on = $(sel).dataset.mode === mode;
           $(sel).classList.toggle("active", on);
@@ -102,48 +164,68 @@
         clearErrors();
         paint();
       });
+      $("#auth-form").addEventListener("change", (e) => {
+        if (e.target.name === "role" || e.target.name === "cat") paint();
+      });
 
       $("#auth-form").addEventListener("submit", (e) => {
         e.preventDefault();
         clearErrors();
+        const reg = mode === "register";
+        const farmer = reg && role() === "farmer";
         const name = $("#f-name").value.trim();
-        const email = $("#f-email").value.trim().toLowerCase();
+        const email = Auth.normEmail($("#f-email").value);
         const pw = $("#f-pw").value;
         let ok = true;
 
-        if (mode === "register" && !name) ok = fail("#f-name", "#e-name", "err_required");
+        if (reg && !name) ok = fail("#f-name", "#e-name", "err_required");
         if (!email) ok = fail("#f-email", "#e-email", "err_required");
         else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ok = fail("#f-email", "#e-email", "err_email");
         if (!pw) ok = fail("#f-pw", "#e-pw", "err_required");
-        else if (mode === "register" && pw.length < 6) ok = fail("#f-pw", "#e-pw", "err_pw_short");
-        if (mode === "register" && pw && $("#f-pw2").value !== pw) ok = fail("#f-pw2", "#e-pw2", "err_pw_match");
+        else if (reg && pw.length < 6) ok = fail("#f-pw", "#e-pw", "err_pw_short");
+        if (reg && pw && $("#f-pw2").value !== pw) ok = fail("#f-pw2", "#e-pw2", "err_pw_match");
+
+        let farm;
+        if (farmer) {
+          farm = {
+            name: $("#f-farm").value.trim(),
+            phone: $("#f-phone").value.trim(),
+            distance: parseFloat($("#f-dist").value.replace(",", ".")),
+            cats: [...document.querySelectorAll('input[name="cat"]:checked')].map((c) => c.value),
+            organic: $("#f-organic").checked,
+            about: $("#f-about").value.trim(),
+          };
+          if (!farm.name) ok = fail("#f-farm", "#e-farm", "err_required");
+          else if (FARMS.some((f) => f.name.toLowerCase() === farm.name.toLowerCase())) ok = fail("#f-farm", "#e-farm", "err_farm_exists");
+          if (!farm.phone) ok = fail("#f-phone", "#e-phone", "err_required");
+          else if (!/^\+?[\d\s()-]{9,}$/.test(farm.phone)) ok = fail("#f-phone", "#e-phone", "err_phone");
+          if (!(farm.distance >= 0.5 && farm.distance <= 10)) ok = fail("#f-dist", "#e-dist", "err_distance");
+          if (!farm.cats.length) ok = fail(null, "#e-cats", "err_cats");
+        }
+        if (reg && ok && Auth.find(email)) ok = fail("#f-email", "#e-email", "err_exists");
         if (!ok) {
           const bad = document.querySelector('input[aria-invalid="true"]');
           if (bad) bad.focus();
           return;
         }
 
-        users = FRStore.get("fr_users", []);
-        let user;
-        const farmer = farmerAccount(email);
-        if (mode === "login") {
-          if (farmer && pw === FARMER_PW) {
-            FRStore.set("fr_user", farmer);
-            FRStore.set("fr_flash", "login_ok");
-            location.href = "FreshRoots_Cooperative.html#/farmer";
-            return;
-          }
-          user = users.find((u) => u.email === email && u.pw === pw);
-          if (!user) return fail(null, "#e-form", "err_login");
+        let session;
+        if (!reg) {
+          session = Auth.login(email, pw);
+          if (!session) return fail(null, "#e-form", "err_login");
+          FRStore.set("fr_flash", "login_ok");
+        } else if (farmer) {
+          const f = createFarm({ ...farm, distance: Math.round(farm.distance * 10) / 10, owner: name, email });
+          session = Auth.register({ name, email, pw, role: "farmer", farm: f.id, profile: { phone: farm.phone } });
+          FRStore.set("fr_flash", "reg_farm_ok");
         } else {
-          if (farmer || users.some((u) => u.email === email)) return fail("#f-email", "#e-email", "err_exists");
-          user = { name, email, pw, role: "customer", profile: {} }; // demo only: never store plain passwords in a real app
-          users.push(user);
-          FRStore.set("fr_users", users);
+          session = Auth.register({ name, email, pw, role: "customer" });
+          FRStore.set("fr_flash", "login_ok");
         }
-        FRStore.set("fr_user", { name: user.name, email: user.email, role: "customer" });
-        FRStore.set("fr_flash", "login_ok");
-        location.href = "FreshRoots_Cooperative.html#/home";
+        // ?next=#/farm/... sends a customer back to where they came from (only app routes are accepted)
+        const next = new URLSearchParams(location.search).get("next") || "";
+        const back = /^#\/[\w\-\/]*$/.test(next) ? next : "#/home";
+        location.href = "FreshRoots_Cooperative.html" + (session.role === "farmer" ? "#/farmer" : back);
       });
 
       initLangPicker(document.getElementById("lang-bar"));
